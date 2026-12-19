@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MTBF and MTTR explained, with a worked example | LineLog</title>
+<meta name="description" content="How to calculate mean time between failures and mean time to repair from downtime records, and how they link to availability.">
+<link rel="canonical" href="https://linelog.ridgwayresilience.com/guides/mtbf-mttr.html">
+<meta property="og:title" content="MTBF and MTTR explained, with a worked example | LineLog">
+<meta property="og:description" content="How to calculate mean time between failures and mean time to repair from downtime records, and how they link to availability.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="../style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e0a526'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='900' font-size='16' text-anchor='middle' fill='%231f4d3f'%3ELL%3C/text%3E%3C/svg%3E">
+<style>.article{max-width:780px;padding:32px 20px 40px}.article h2{margin-top:1.6em}.cta-box{margin:28px 0}.formula{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 16px;font-family:ui-monospace,Consolas,monospace;font-size:.95rem;overflow-x:auto}</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="logo" href="../index.html"><span class="mark">LL</span>LineLog</a>
+<nav><a href="../oee-calculator.html">OEE calculator</a><a href="../guides/index.html">Guides</a><a href="../index.html#pricing">Pricing</a><a href="../app.html">Open the app</a></nav></div></header>
+<main class="wrap article">
+<p class='small'><a href='index.html'>Guides</a></p><h1>MTBF and MTTR explained, with a worked example</h1>
+<p>MTBF and MTTR turn a breakdown log into two numbers that tell you whether a machine fails too often, takes too long to fix, or both.</p>
+<div class="formula">MTBF = Operating time ÷ Number of failures<br>MTTR = Total repair time ÷ Number of failures<br>Inherent availability = MTBF ÷ (MTBF + MTTR)</div>
+<h2>Worked example</h2>
+<p>Over four weeks a filler ran 300 hours and had 12 breakdowns totalling 18 hours of repair.</p>
+<ul><li>MTBF = 300 ÷ 12 = <strong>25 hours</strong></li><li>MTTR = 18 ÷ 12 = <strong>1.5 hours</strong></li><li>Inherent availability = 25 ÷ 26.5 = <strong>94.3%</strong></li></ul>
+<h2>What to do with them</h2>
+<ul><li><strong>Low MTBF</strong> (fails often): root cause analysis on the top failure modes, better PM, operator care.</li><li><strong>High MTTR</strong> (slow to fix): spares on hand, fault-finding guides, quicker access, skills.</li></ul>
+<p>Breakdowns logged in LineLog under breakdown reasons give you failure counts and repair minutes. Export to CSV (Pro) to work out MTBF and MTTR per machine.</p>
+
+<div class="panel cta-box"><h3>Stop guessing where the shift went</h3><p>LineLog logs every stop with one tap and gives you OEE by shift and a downtime Pareto. Free for one line, no sign-up.</p><a class="btn accent" href="../app.html?demo=1">Try the demo</a> <a class="btn ghost" href="../app.html">Start free</a></div>
+</main>
+<footer class="foot wrap">LineLog by <a href="https://www.ridgwayresilience.com">Ridgway Resilience</a> · <a href="../guides/index.html">Guides</a> · <a href="../terms.html">Terms</a> · <a href="../privacy.html">Privacy</a></footer>
+</body></html>
