@@ -551,6 +551,7 @@ $("#btnSample").onclick = () => {
 
 /* ---------- boot ---------- */
 $("#fLine").onchange = $("#fRange").onchange = renderDash;
+window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (["dash","timer","log","hist","setup","acct"].includes(t)) showTab(t); });
 (async () => {
   if (S.licence) LIC = await verifyLicence(S.licence);
   const h = location.hash.slice(1);
