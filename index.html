@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LineLog: simple OEE and downtime tracking for small manufacturers</title>
+<meta name="description" content="Log stops with one tap, see OEE by shift and a downtime Pareto in minutes. Built by a maintenance and reliability engineer for small plants. Free for one line.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e0a526'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='900' font-size='16' text-anchor='middle' fill='%231f4d3f'%3ELL%3C/text%3E%3C/svg%3E">
+<style>
+  .hero{background:var(--brand);color:#fff;padding:64px 0 72px}
+  .hero h1{font-size:2.8rem;max-width:760px}
+  .hero p.lead{font-size:1.2rem;color:#d4e3dc;max-width:640px}
+  .hero .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+  .hero .btn.ghost{color:#fff;border-color:rgba(255,255,255,.35)}
+  section.band{padding:56px 0}
+  section.band.alt{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .feature h3{margin-bottom:.3em}
+  .price{font-size:2.4rem;font-weight:800;letter-spacing:-.02em}
+  .price small{font-size:1rem;font-weight:500;color:var(--muted)}
+  .plan ul{padding-left:1.1em;margin:12px 0 20px}
+  .plan.best{border:2px solid var(--accent)}
+  .faq h3{margin-top:1.2em}
+  .shot{border-radius:12px;border:1px solid rgba(255,255,255,.2);box-shadow:0 20px 50px rgba(0,0,0,.25);width:100%;display:block;margin-top:40px;background:#fff}
+  @media (max-width:820px){.hero h1{font-size:2rem}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span class="mark">LL</span>LineLog</a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="app.html">Open the app</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>Know where your shift went. Without an MES budget.</h1>
+    <p class="lead">LineLog is a dead simple OEE and downtime tracker for small manufacturers. Operators tap a button when the line stops. You get OEE by shift and a downtime Pareto that tells you what to fix first.</p>
+    <div class="cta">
+      <a class="btn accent" href="app.html">Start free, no sign-up</a>
+      <a class="btn ghost" href="#pricing">See pricing</a>
+    </div>
+    <p class="small" style="color:#b9cfc5;margin-top:14px">Free for one line. Works on any tablet, phone or PC. Your data stays on your device.</p>
+  </div>
+</div>
+
+<section class="band" id="how">
+  <div class="wrap">
+    <h2>What you get</h2>
+    <p class="muted" style="max-width:680px">Most small plants either track nothing or keep a spreadsheet nobody trusts. LineLog sits in the middle: enough structure to make the numbers real, light enough that operators actually use it.</p>
+    <div class="grid g3" style="margin-top:24px">
+      <div class="panel feature"><h3>One-tap downtime timer</h3><p class="muted">Line stops, operator hits Start and picks a reason. Line runs, they hit Stop. Minutes land in the shift log automatically.</p></div>
+      <div class="panel feature"><h3>OEE by shift, done right</h3><p class="muted">Availability, performance and quality calculated the standard way. Planned stops come off planned time, so breaks don't wreck your numbers.</p></div>
+      <div class="panel feature"><h3>Downtime Pareto</h3><p class="muted">Every stop reason ranked by minutes lost, with cumulative %. The top two or three bars are usually most of your problem.</p></div>
+      <div class="panel feature"><h3>Where the time went</h3><p class="muted">Planned time broken into stops, slow running, rejects and fully productive time. Good for the Monday production meeting.</p></div>
+      <div class="panel feature"><h3>Your reason codes</h3><p class="muted">Starts with sensible stop reasons grouped into loss categories. Add your own in seconds.</p></div>
+      <div class="panel feature"><h3>Export to Excel</h3><p class="muted">Pro exports shifts and stops to CSV, so you can take the data into your own reports or CMMS.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap grid g2" style="align-items:center">
+    <div>
+      <h2>Built by a maintenance engineer, not a software company</h2>
+      <p>LineLog comes from Ridgway Resilience, a plant performance and reliability practice. It's the tool I wanted on small sites where an MES was never going to get funded but the plant manager still needed to know why output was down.</p>
+      <p>It does one job. It won't run your plant. It will show you where the hours are going.</p>
+    </div>
+    <div class="panel">
+      <h3>Typical first month</h3>
+      <ol style="padding-left:1.2em;margin:0">
+        <li>Day 1: set up the line and ideal rate (10 minutes).</li>
+        <li>Week 1: operators log every stop. Expect OEE lower than you thought.</li>
+        <li>Week 2: the Pareto shows the top three losses. Usually changeovers, one chronic fault and minor stops.</li>
+        <li>Week 4: attack one loss, watch the trend line move.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="pricing">
+  <div class="wrap">
+    <h2>Pricing</h2>
+    <p class="muted">Prices in Australian dollars. Cancel any time.</p>
+    <div class="grid g3" style="margin-top:20px">
+      <div class="panel plan">
+        <h3>Free</h3>
+        <div class="price">$0</div>
+        <ul><li>1 line</li><li>Downtime timer and shift log</li><li>OEE dashboard and Pareto</li><li>Backup and restore</li></ul>
+        <a class="btn ghost" href="app.html">Start free</a>
+      </div>
+      <div class="panel plan best">
+        <span class="tag pro">Most sites</span>
+        <h3 style="margin-top:8px">Pro</h3>
+        <div class="price">$49 <small>/ month per site</small></div>
+        <ul><li>Up to 10 lines</li><li>CSV export of shifts and stops</li><li>Email support</li><li>Every new feature as it lands</li></ul>
+        <a class="btn accent" id="buyMonthly" href="#" target="_blank" rel="noopener">Subscribe monthly</a>
+      </div>
+      <div class="panel plan">
+        <h3>Pro annual</h3>
+        <div class="price">$490 <small>/ year per site</small></div>
+        <ul><li>Everything in Pro</li><li>Two months free</li><li>One invoice a year for your accounts team</li></ul>
+        <a class="btn" id="buyAnnual" href="#" target="_blank" rel="noopener">Subscribe yearly</a>
+      </div>
+    </div>
+    <p class="muted small" style="margin-top:14px">Payments handled by Stripe. Your Pro licence key is emailed within one business day. More than 10 lines or several sites? <a href="mailto:support@ridgwayresilience.com.au">Get in touch</a>.</p>
+  </div>
+</section>
+
+<section class="band alt" id="faq">
+  <div class="wrap faq" style="max-width:820px">
+    <h2>FAQ</h2>
+    <h3>Where is my data stored?</h3>
+    <p>In the browser on the device you use. Nothing goes to our servers. That's simple and private, but it means each device has its own data, so use one tablet per line or download backups. Cloud sync across devices is on the roadmap.</p>
+    <h3>Do I need to install anything?</h3>
+    <p>No. Open the app in Chrome, Edge or Safari. On a tablet you can add it to the home screen.</p>
+    <h3>How is OEE calculated?</h3>
+    <p>Availability is run time over planned production time. Performance is ideal cycle time times total count, over run time. Quality is good units over total units. OEE is the three multiplied together. Planned stops such as breaks and planned maintenance come off planned time first.</p>
+    <h3>What ideal rate should I use?</h3>
+    <p>The nameplate rate of your bottleneck machine, or your best demonstrated rate if the nameplate is unrealistic. If performance shows over 100%, your ideal rate is set too low.</p>
+    <h3>Can I cancel?</h3>
+    <p>Yes, any time, from the link in your Stripe receipt. Pro runs to the end of the period you've paid for, then drops back to Free. Your data stays where it is.</p>
+    <h3>Do you offer help setting it up?</h3>
+    <p>Yes. Ridgway Resilience runs short on-site OEE and downtime reviews. Email us and we'll talk it through.</p>
+  </div>
+</section>
+
+<footer class="foot wrap">
+  <p>LineLog is a product of Ridgway Resilience. <a href="terms.html">Terms of service</a> · <a href="privacy.html">Privacy policy</a> · <a href="mailto:support@ridgwayresilience.com.au">support@ridgwayresilience.com.au</a></p>
+</footer>
+<script>
+  // Stripe Payment Links, set at launch
+  const LINKS = { monthly: "https://buy.stripe.com/REPLACE_MONTHLY", annual: "https://buy.stripe.com/REPLACE_ANNUAL" };
+  document.getElementById("buyMonthly").href = LINKS.monthly;
+  document.getElementById("buyAnnual").href = LINKS.annual;
+</script>
+</body>
+</html>

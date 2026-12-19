@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LineLog app: OEE and downtime tracker</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e0a526'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='900' font-size='16' text-anchor='middle' fill='%231f4d3f'%3ELL%3C/text%3E%3C/svg%3E">
+<style>
+  main{padding:24px 0 40px}
+  .tabpage{display:none}.tabpage.on{display:block}
+  .timer-clock{font-size:3.4rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-align:center;margin:10px 0}
+  .bigbtn{width:100%;padding:22px;font-size:1.3rem;border-radius:12px}
+  .events td input,.events td select{padding:6px 8px}
+  svg text{font-family:inherit}
+  .plan-chip{margin-left:8px}
+  .split{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .split h2{margin:0}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="index.html"><span class="mark">LL</span>LineLog</a>
+    <span id="planChip" class="tag plan-chip">Free</span>
+    <nav id="nav">
+      <button data-tab="dash" class="on">Dashboard</button>
+      <button data-tab="timer">Downtime timer</button>
+      <button data-tab="log">Log shift</button>
+      <button data-tab="hist">History</button>
+      <button data-tab="setup">Setup</button>
+      <button data-tab="acct">Account</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="flash" class="notice hide" style="margin-bottom:16px"></div>
+
+  <!-- DASHBOARD -->
+  <section class="tabpage on" id="tab-dash">
+    <div class="split">
+      <h2>Dashboard</h2>
+      <div class="row" style="max-width:520px">
+        <div><label for="fLine">Line</label><select id="fLine"></select></div>
+        <div><label for="fRange">Period</label>
+          <select id="fRange"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></div>
+      </div>
+    </div>
+    <div id="dashEmpty" class="panel hide">
+      <h3>No shifts logged yet</h3>
+      <p class="muted">Add your line in Setup, then log a shift or run the downtime timer. Want to see how it looks first?</p>
+      <button class="btn accent" id="btnSample">Load sample data</button>
+    </div>
+    <div id="dashBody">
+      <div class="grid g4" id="kpis"></div>
+      <div class="grid g2" style="margin-top:16px">
+        <div class="panel"><h3>OEE trend</h3><div id="trend"></div></div>
+        <div class="panel"><h3>Where the time went</h3><div id="waterfall"></div></div>
+      </div>
+      <div class="panel" style="margin-top:16px"><h3>Downtime Pareto</h3><p class="muted small">Unplanned downtime by reason. Fix the top bars first.</p><div id="pareto"></div></div>
+      <div class="panel" style="margin-top:16px"><h3>Losses by category</h3><div id="cats"></div></div>
+    </div>
+  </section>
+
+  <!-- TIMER -->
+  <section class="tabpage" id="tab-timer">
+    <div class="grid g2">
+      <div class="panel">
+        <h2>Downtime timer</h2>
+        <p class="muted small">Leave this on a tablet at the line. Hit Start when the line stops, Stop when it runs again. Events drop into the shift log.</p>
+        <div class="row">
+          <div><label for="tLine">Line</label><select id="tLine"></select></div>
+          <div><label for="tReason">Reason</label><select id="tReason"></select></div>
+        </div>
+        <div style="margin-top:12px"><label for="tNote">Note (optional)</label><input id="tNote" placeholder="e.g. Filler jaw jam, called fitter"></div>
+        <div class="timer-clock" id="tClock">00:00:00</div>
+        <button class="btn bigbtn bad" id="tStart">Line stopped: start timer</button>
+        <button class="btn bigbtn hide" id="tStop">Line running: stop timer</button>
+      </div>
+      <div class="panel">
+        <h3>Captured, not yet in a shift</h3>
+        <p class="muted small">These are added to the next shift you log for that line.</p>
+        <table><thead><tr><th>Line</th><th>Start</th><th>Reason</th><th class="num">Mins</th><th></th></tr></thead><tbody id="pendingBody"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOG SHIFT -->
+  <section class="tabpage" id="tab-log">
+    <div class="panel">
+      <h2 id="logTitle">Log a shift</h2>
+      <form id="shiftForm" autocomplete="off">
+        <input type="hidden" id="sId">
+        <div class="row">
+          <div><label for="sLine">Line</label><select id="sLine" required></select></div>
+          <div><label for="sDate">Date</label><input type="date" id="sDate" required></div>
+          <div><label for="sShift">Shift</label><select id="sShift"><option>Day</option><option>Afternoon</option><option>Night</option></select></div>
+          <div><label for="sPlanned">Shift length (mins)</label><input type="number" id="sPlanned" min="1" step="1" required></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <div><label for="sTotal">Total units made</label><input type="number" id="sTotal" min="0" step="1" required></div>
+          <div><label for="sRejects">Rejects / rework</label><input type="number" id="sRejects" min="0" step="1" value="0" required></div>
+          <div><label for="sRate">Ideal rate (units/hour)</label><input type="number" id="sRate" min="0.01" step="any" required></div>
+        </div>
+        <h3 style="margin-top:20px">Stops this shift</h3>
+        <table class="events"><thead><tr><th style="width:38%">Reason</th><th class="num" style="width:14%">Mins</th><th>Note</th><th style="width:40px"></th></tr></thead><tbody id="evBody"></tbody></table>
+        <button type="button" class="btn ghost sm" id="addEv" style="margin-top:8px">+ Add stop</button>
+        <div id="shiftPreview" class="notice" style="margin-top:16px"></div>
+        <div style="margin-top:16px;display:flex;gap:8px">
+          <button class="btn" type="submit">Save shift</button>
+          <button class="btn ghost" type="button" id="sReset">Clear</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="tabpage" id="tab-hist">
+    <div class="panel">
+      <div class="split"><h2>Shift history</h2>
+        <div style="display:flex;gap:8px"><button class="btn ghost sm" id="csvShifts">Export shifts CSV</button><button class="btn ghost sm" id="csvEvents">Export stops CSV</button></div></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Shift</th><th>Line</th><th class="num">A</th><th class="num">P</th><th class="num">Q</th><th class="num">OEE</th><th class="num">Down mins</th><th></th></tr></thead><tbody id="histBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section class="tabpage" id="tab-setup">
+    <div class="grid g2">
+      <div class="panel">
+        <h2>Lines</h2>
+        <p class="muted small">Ideal rate is the nameplate or best demonstrated rate, in units per hour. Be honest here, it drives performance.</p>
+        <table><thead><tr><th>Name</th><th class="num">Ideal rate/h</th><th class="num">Shift mins</th><th></th></tr></thead><tbody id="linesBody"></tbody></table>
+        <form id="lineForm" class="row" style="margin-top:12px">
+          <div><label for="lName">Line name</label><input id="lName" required placeholder="Line 1 filler"></div>
+          <div><label for="lRate">Ideal rate/h</label><input id="lRate" type="number" min="0.01" step="any" required></div>
+          <div><label for="lMins">Shift mins</label><input id="lMins" type="number" min="1" value="480" required></div>
+          <div class="shrink"><button class="btn" type="submit">Add</button></div>
+        </form>
+        <p id="lineLimit" class="notice small hide" style="margin-top:12px"></p>
+      </div>
+      <div class="panel">
+        <h2>Stop reasons</h2>
+        <p class="muted small">Planned stops (breaks, meetings, planned PM) come off planned time and don't hurt availability.</p>
+        <table><thead><tr><th>Reason</th><th>Category</th><th></th></tr></thead><tbody id="reasonsBody"></tbody></table>
+        <form id="reasonForm" class="row" style="margin-top:12px">
+          <div><label for="rName">Reason</label><input id="rName" required placeholder="Conveyor jam"></div>
+          <div><label for="rCat">Category</label><select id="rCat"></select></div>
+          <div class="shrink"><button class="btn" type="submit">Add</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h2>Site</h2>
+      <div class="row"><div><label for="siteName">Site name (shows on reports)</label><input id="siteName" placeholder="e.g. Smithfield plant"></div><div class="shrink"><button class="btn" id="saveSite">Save</button></div></div>
+    </div>
+  </section>
+
+  <!-- ACCOUNT -->
+  <section class="tabpage" id="tab-acct">
+    <div class="grid g2">
+      <div class="panel">
+        <h2>Plan</h2>
+        <div id="planInfo"></div>
+        <div id="upgradeBox">
+          <p><strong>LineLog Pro</strong>: up to 10 lines, CSV export, printable shift reports. AUD 49 a month per site, cancel any time.</p>
+          <a class="btn accent" id="buyLink" href="#" target="_blank" rel="noopener">Subscribe to Pro</a>
+          <p class="muted small" style="margin-top:10px">Your licence key is emailed within one business day of payment. Paste it below.</p>
+        </div>
+        <form id="licForm" style="margin-top:12px">
+          <label for="licKey">Licence key</label>
+          <textarea id="licKey" rows="3" placeholder="Paste your licence key"></textarea>
+          <div style="margin-top:8px;display:flex;gap:8px"><button class="btn" type="submit">Activate</button><button class="btn ghost hide" type="button" id="licRemove">Remove licence</button></div>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>Your data</h2>
+        <p class="small">LineLog keeps your data in this browser on this device. Nothing is sent to us. That also means <strong>you</strong> look after backups.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="backup">Download backup</button>
+          <label class="btn ghost" style="margin:0;color:var(--brand);font-size:1rem">Restore backup<input type="file" id="restore" accept=".json,application/json" class="hide"></label>
+          <button class="btn bad" id="wipe">Delete all data</button>
+        </div>
+        <p class="muted small" style="margin-top:12px">Last backup: <span id="lastBackup">never</span></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot wrap">LineLog by Ridgway Resilience. <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a> · <a href="mailto:support@ridgwayresilience.com.au">Support</a></footer>
+
+<script>
+"use strict";
+/* ---------- config ---------- */
+const CONFIG = {
+  buyUrl: "https://buy.stripe.com/REPLACE_ME", // Stripe Payment Link, set at launch
+  freeLines: 1,
+  pubKey: "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE8Icn/Q0xKObmSt76G55/K5D8CIdoCTzEYS9MXblf/x95kX7TWbWPJpqMO0uwTwdiBF+YB/TRHo1iq8fYiNU/9Q=="
+};
+const CATS = [
+  {id:"breakdown", name:"Breakdown", loss:"A"},
+  {id:"changeover", name:"Changeover / setup", loss:"A"},
+  {id:"material", name:"Waiting on material / starved", loss:"A"},
+  {id:"quality", name:"Quality hold", loss:"A"},
+  {id:"labour", name:"No operator / labour", loss:"A"},
+  {id:"minor", name:"Minor stop (under 5 min)", loss:"A"},
+  {id:"planned", name:"Planned (break, meeting, PM)", loss:"planned"}
+];
+const KEY = "linelog.v1";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = v => (isFinite(v) ? (v*100).toFixed(1) + "%" : "–");
+const todayStr = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+
+/* ---------- state ---------- */
+function defaults(){
+  return {
+    v:1, site:"", lines:[], shifts:[], pending:[], timer:null, licence:null, lastBackup:null,
+    reasons:[
+      ["Mechanical breakdown","breakdown"],["Electrical / controls fault","breakdown"],
+      ["Product changeover","changeover"],["Size / format change","changeover"],
+      ["Waiting on materials","material"],["Upstream / downstream blocked","material"],
+      ["Quality hold / QA check","quality"],["No operator","labour"],
+      ["Jam / minor stop","minor"],["Break / meal","planned"],["Planned maintenance","planned"],["Toolbox / meeting","planned"]
+    ].map(([name,cat]) => ({id:uid(), name, cat}))
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || defaults(); } catch(e){ S = defaults(); }
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ---------- licence ---------- */
+let LIC = null; // verified payload
+function b64uToBytes(s){ s = s.replace(/-/g,"+").replace(/_/g,"/"); while(s.length%4) s+="="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
+async function verifyLicence(key){
+  try {
+    const [p, sig] = key.trim().split(".");
+    if (!p || !sig) return null;
+    const pub = await crypto.subtle.importKey("spki", Uint8Array.from(atob(CONFIG.pubKey), c=>c.charCodeAt(0)), {name:"ECDSA", namedCurve:"P-256"}, false, ["verify"]);
+    const data = b64uToBytes(p);
+    const ok = await crypto.subtle.verify({name:"ECDSA", hash:"SHA-256"}, pub, b64uToBytes(sig), data);
+    if (!ok) return null;
+    const pl = JSON.parse(new TextDecoder().decode(data));
+    pl.expired = pl.x && pl.x < todayStr();
+    return pl;
+  } catch(e){ return null; }
+}
+const isPro = () => !!(LIC && !LIC.expired);
+const lineLimit = () => isPro() ? (LIC.l || 10) : CONFIG.freeLines;
+
+/* ---------- maths ---------- */
+const reasonById = id => S.reasons.find(r => r.id === id);
+const catOf = ev => (reasonById(ev.reasonId) || {}).cat || "breakdown";
+function calcShift(sh){
+  const planStop = sh.events.filter(e => catOf(e) === "planned").reduce((a,e)=>a+(+e.mins||0),0);
+  const down = sh.events.filter(e => catOf(e) !== "planned").reduce((a,e)=>a+(+e.mins||0),0);
+  const ppt = Math.max(0, sh.plannedMins - planStop);
+  const run = Math.max(0, ppt - down);
+  const idealMinsPerUnit = 60 / sh.rate;
+  const good = Math.max(0, sh.total - sh.rejects);
+  const A = ppt ? run/ppt : NaN;
+  const P = run ? (sh.total * idealMinsPerUnit) / run : NaN;
+  const Q = sh.total ? good / sh.total : NaN;
+  return { planStop, down, ppt, run, good, A, P, Q, OEE: A*P*Q,
+    // time buckets in minutes for waterfall
+    perfLoss: Math.max(0, run - sh.total*idealMinsPerUnit),
+    qualLoss: sh.rejects*idealMinsPerUnit,
+    fpt: good*idealMinsPerUnit };
+}
+function aggregate(shifts){
+  const t = {ppt:0, run:0, down:0, ideal:0, total:0, good:0, perfLoss:0, qualLoss:0, fpt:0, planStop:0, planned:0};
+  for (const sh of shifts){
+    const c = calcShift(sh);
+    t.ppt+=c.ppt; t.run+=c.run; t.down+=c.down; t.total+=sh.total; t.good+=c.good;
+    t.ideal += sh.total*60/sh.rate; t.perfLoss+=c.perfLoss; t.qualLoss+=c.qualLoss; t.fpt+=c.fpt; t.planStop+=c.planStop; t.planned+=sh.plannedMins;
+  }
+  t.A = t.ppt ? t.run/t.ppt : NaN;
+  t.P = t.run ? t.ideal/t.run : NaN;
+  t.Q = t.total ? t.good/t.total : NaN;
+  t.OEE = t.A*t.P*t.Q;
+  return t;
+}
+
+/* ---------- UI helpers ---------- */
+function flash(msg, kind=""){ const f=$("#flash"); f.className="notice "+kind; f.textContent=msg; clearTimeout(flash.t); flash.t=setTimeout(()=>f.classList.add("hide"), 5000); }
+function lineOptions(sel, withAll){
+  const cur = sel.value;
+  sel.innerHTML = (withAll ? '<option value="">All lines</option>' : "") + S.lines.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join("");
+  if ([...sel.options].some(o=>o.value===cur)) sel.value = cur;
+}
+function reasonOptions(sel, selected){
+  sel.innerHTML = CATS.map(c => `<optgroup label="${esc(c.name)}">` + S.reasons.filter(r=>r.cat===c.id).map(r=>`<option value="${r.id}" ${r.id===selected?"selected":""}>${esc(r.name)}</option>`).join("") + "</optgroup>").join("");
+}
+function showTab(t){
+  $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===t));
+  $$(".tabpage").forEach(p => p.classList.toggle("on", p.id==="tab-"+t));
+  if (location.hash !== "#"+t) history.replaceState(null,"","#"+t);
+  render();
+}
+$$("#nav button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+/* ---------- charts (plain SVG) ---------- */
+function svgTrend(points){
+  if (!points.length) return '<p class="muted">No data in this period.</p>';
+  const W=520,H=220,pl=40,pr=22,pt=10,pb=28;
+  const xs = i => pl + (points.length===1 ? (W-pl-pr)/2 : i*(W-pl-pr)/(points.length-1));
+  const ys = v => pt + (1-Math.min(v,1.2)/1.2)*(H-pt-pb);
+  let g = "";
+  [0,.25,.5,.75,1].forEach(v => { g += `<line x1="${pl}" x2="${W-pr}" y1="${ys(v)}" y2="${ys(v)}" stroke="#e6e9e6"/><text x="${pl-6}" y="${ys(v)+4}" font-size="11" text-anchor="end" fill="#5d6762">${v*100}%</text>`; });
+  g += `<line x1="${pl}" x2="${W-pr}" y1="${ys(.85)}" y2="${ys(.85)}" stroke="#e0a526" stroke-dasharray="4 4"/><text x="${W-pr}" y="${ys(.85)-4}" font-size="10" text-anchor="end" fill="#a37514">85% world class</text>`;
+  const path = points.map((p,i)=>`${i?"L":"M"}${xs(i).toFixed(1)},${ys(p.v).toFixed(1)}`).join("");
+  g += `<path d="${path}" fill="none" stroke="#1f4d3f" stroke-width="2.5" stroke-linejoin="round"/>`;
+  points.forEach((p,i)=>{ g += `<circle cx="${xs(i)}" cy="${ys(p.v)}" r="3.5" fill="#1f4d3f"><title>${p.d}: ${pct(p.v)}</title></circle>`; });
+  const step = Math.ceil(points.length/6);
+  points.forEach((p,i)=>{ if(i%step===0||i===points.length-1) g += `<text x="${xs(i)}" y="${H-8}" font-size="11" text-anchor="middle" fill="#5d6762">${p.d.slice(5).split("-").reverse().join("/")}</text>`; });
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="OEE trend">${g}</svg>`;
+}
+function svgHBars(rows, colour, unit){
+  if (!rows.length) return '<p class="muted">Nothing logged in this period.</p>';
+  const max = Math.max(...rows.map(r=>r.v)) || 1, total = rows.reduce((a,r)=>a+r.v,0);
+  let cum = 0;
+  return `<table><thead><tr><th>Reason</th><th style="width:45%"></th><th class="num">${unit}</th><th class="num">Cum %</th></tr></thead><tbody>` +
+    rows.map(r => { cum += r.v; return `<tr><td>${esc(r.k)}</td><td><div class="bar" style="margin:6px 0 0"><span style="width:${(r.v/max*100).toFixed(1)}%;background:${colour}"></span></div></td><td class="num">${Math.round(r.v).toLocaleString("en-AU")}</td><td class="num">${(cum/total*100).toFixed(0)}%</td></tr>`; }).join("") + "</tbody></table>";
+}
+function waterfall(t){
+  const rows = [
+    ["Planned production time", t.ppt, "#9aa49f"],
+    ["Availability loss (stops)", t.down, "#b5432f"],
+    ["Performance loss (slow running)", t.perfLoss, "#c9871a"],
+    ["Quality loss (rejects)", t.qualLoss, "#4a6fa5"],
+    ["Fully productive time", t.fpt, "#2f7d4f"]
+  ];
+  const max = t.ppt || 1;
+  return "<table><tbody>" + rows.map(([k,v,c]) => `<tr><td style="width:44%">${k}</td><td><div class="bar" style="height:14px;margin:4px 0 0"><span style="width:${Math.min(100,v/max*100).toFixed(1)}%;background:${c}"></span></div></td><td class="num" style="width:90px">${(v/60).toFixed(1)} h</td></tr>`).join("") + "</tbody></table>";
+}
+
+/* ---------- render ---------- */
+function render(){
+  // plan chip
+  $("#planChip").textContent = isPro() ? "Pro" : "Free";
+  $("#planChip").className = "tag plan-chip" + (isPro() ? " pro" : "");
+  [$("#fLine")].forEach(s=>lineOptions(s,true));
+  [$("#tLine"), $("#sLine")].forEach(s=>lineOptions(s,false));
+  const tab = ($$("#nav button.on")[0]||{}).dataset?.tab;
+  if (tab==="dash") renderDash();
+  if (tab==="timer") renderTimer();
+  if (tab==="hist") renderHist();
+  if (tab==="setup") renderSetup();
+  if (tab==="acct") renderAcct();
+  if (tab==="log" && !$("#sId").value && !$("#evBody").children.length) resetShiftForm();
+}
+function filteredShifts(){
+  const line = $("#fLine").value, days = +$("#fRange").value;
+  const from = new Date(Date.now() - days*864e5).toISOString().slice(0,10);
+  return S.shifts.filter(s => (!line || s.lineId===line) && s.date >= from);
+}
+function renderDash(){
+  const empty = !S.shifts.length;
+  $("#dashEmpty").classList.toggle("hide", !empty);
+  $("#dashBody").classList.toggle("hide", empty);
+  if (empty) return;
+  const sh = filteredShifts(), t = aggregate(sh);
+  const k = [["OEE",t.OEE,"#1f4d3f"],["Availability",t.A,"var(--a)"],["Performance",t.P,"var(--p)"],["Quality",t.Q,"var(--q)"]];
+  $("#kpis").innerHTML = k.map(([n,v,c]) => `<div class="panel"><div class="kpi-label">${n}</div><div class="kpi">${pct(v)}</div><div class="bar"><span style="width:${isFinite(v)?Math.min(100,v*100):0}%;background:${c}"></span></div>${n==="Performance"&&v>1.02?'<div class="small" style="color:var(--bad);margin-top:6px">Over 100%: ideal rate set too low</div>':""}</div>`).join("") ;
+  // trend by day
+  const byDay = {};
+  sh.forEach(s => (byDay[s.date] = byDay[s.date] || []).push(s));
+  const pts = Object.keys(byDay).sort().map(d => ({d, v: aggregate(byDay[d]).OEE})).filter(p=>isFinite(p.v));
+  $("#trend").innerHTML = svgTrend(pts);
+  $("#waterfall").innerHTML = waterfall(t) + `<p class="muted small" style="margin-top:8px">${sh.length} shifts, ${t.total.toLocaleString("en-AU")} units, ${(t.planStop/60).toFixed(1)} h planned stops excluded.</p>`;
+  const byReason = {}, byCat = {};
+  sh.forEach(s => s.events.forEach(e => { if (catOf(e)==="planned") return; const r = reasonById(e.reasonId); const n = r ? r.name : "Unknown"; byReason[n]=(byReason[n]||0)+(+e.mins||0); const c = CATS.find(c=>c.id===catOf(e)).name; byCat[c]=(byCat[c]||0)+(+e.mins||0); }));
+  const sortKV = o => Object.entries(o).map(([k,v])=>({k,v})).sort((a,b)=>b.v-a.v);
+  $("#pareto").innerHTML = svgHBars(sortKV(byReason).slice(0,12), "#b5432f", "Mins");
+  $("#cats").innerHTML = svgHBars(sortKV(byCat), "#2f6f5b", "Mins");
+}
+let tick;
+function renderTimer(){
+  reasonOptions($("#tReason"), S.timer?.reasonId || $("#tReason").value);
+  const running = !!S.timer;
+  $("#tStart").classList.toggle("hide", running); $("#tStop").classList.toggle("hide", !running);
+  $("#tLine").disabled = running;
+  if (running){ $("#tLine").value = S.timer.lineId; $("#tNote").value = S.timer.note||""; }
+  clearInterval(tick);
+  const upd = () => { const ms = running ? Date.now()-S.timer.start : 0; const s = Math.floor(ms/1000); $("#tClock").textContent = [s/3600|0,(s%3600)/60|0,s%60].map(n=>String(n).padStart(2,"0")).join(":"); };
+  upd(); if (running) tick = setInterval(upd, 1000);
+  $("#pendingBody").innerHTML = S.pending.length ? S.pending.map(p => { const l=S.lines.find(l=>l.id===p.lineId); return `<tr><td>${esc(l?l.name:"?")}</td><td>${new Date(p.start).toLocaleString("en-AU",{dateStyle:"short",timeStyle:"short"})}</td><td>${esc(reasonById(p.reasonId)?.name)}</td><td class="num">${p.mins}</td><td><button class="btn ghost sm" data-delp="${p.id}">Remove</button></td></tr>`; }).join("") : '<tr><td colspan="5" class="muted">Nothing waiting.</td></tr>';
+  $$("[data-delp]").forEach(b => b.onclick = () => { S.pending = S.pending.filter(p=>p.id!==b.dataset.delp); save(); renderTimer(); });
+}
+$("#tStart").onclick = () => {
+  if (!S.lines.length) { flash("Add a line in Setup first.", "err"); return; }
+  S.timer = {lineId: $("#tLine").value, reasonId: $("#tReason").value, note: $("#tNote").value, start: Date.now()}; save(); renderTimer();
+};
+$("#tStop").onclick = () => {
+  const t = S.timer; if (!t) return;
+  const mins = Math.max(1, Math.round((Date.now()-t.start)/6e4));
+  S.pending.push({id:uid(), lineId:t.lineId, reasonId:$("#tReason").value, note:$("#tNote").value, start:t.start, mins});
+  S.timer = null; $("#tNote").value = ""; save(); renderTimer(); flash(`Logged ${mins} min stop.`, "ok");
+};
+$("#tReason").onchange = () => { if (S.timer){ S.timer.reasonId = $("#tReason").value; save(); } };
+$("#tNote").oninput = () => { if (S.timer){ S.timer.note = $("#tNote").value; save(); } };
+
+/* ---------- shift form ---------- */
+function evRow(ev={}){
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><select class="evR"></select></td><td><input class="evM" type="number" min="0" step="any" value="${esc(ev.mins??"")}" required></td><td><input class="evN" value="${esc(ev.note??"")}"></td><td><button type="button" class="btn ghost sm" title="Remove">×</button></td>`;
+  reasonOptions(tr.querySelector(".evR"), ev.reasonId);
+  tr.querySelector("button").onclick = () => { tr.remove(); preview(); };
+  tr.querySelectorAll("input,select").forEach(i => i.oninput = preview);
+  if (ev.pendingId) tr.dataset.pendingId = ev.pendingId;
+  $("#evBody").appendChild(tr);
+}
+function formShift(){
+  return { id: $("#sId").value || uid(), lineId: $("#sLine").value, date: $("#sDate").value, shift: $("#sShift").value,
+    plannedMins: +$("#sPlanned").value, total: +$("#sTotal").value, rejects: +$("#sRejects").value, rate: +$("#sRate").value,
+    events: [...$("#evBody").children].map(tr => ({reasonId: tr.querySelector(".evR").value, mins: +tr.querySelector(".evM").value || 0, note: tr.querySelector(".evN").value})) };
+}
+function preview(){
+  const sh = formShift();
+  if (!sh.plannedMins || !sh.rate){ $("#shiftPreview").textContent = "Fill in shift length and ideal rate to see OEE."; return; }
+  const c = calcShift(sh);
+  $("#shiftPreview").innerHTML = `This shift: <strong>OEE ${pct(c.OEE)}</strong> (A ${pct(c.A)} × P ${pct(c.P)} × Q ${pct(c.Q)}). Run time ${c.run} of ${c.ppt} planned mins.` + (sh.rejects > sh.total ? ' <span style="color:var(--bad)">Rejects exceed total.</span>' : "") + (c.P > 1.02 ? ' <span style="color:var(--bad)">Performance over 100%: check ideal rate or count.</span>' : "");
+}
+function loadPendingFor(lineId){
+  [...$("#evBody").children].filter(tr=>tr.dataset.pendingId).forEach(tr=>tr.remove());
+  S.pending.filter(p => p.lineId===lineId).forEach(p => evRow({reasonId:p.reasonId, mins:p.mins, note:p.note, pendingId:p.id}));
+}
+function resetShiftForm(){
+  $("#shiftForm").reset(); $("#sId").value=""; $("#evBody").innerHTML=""; $("#logTitle").textContent="Log a shift";
+  $("#sDate").value = todayStr(); lineOptions($("#sLine"));
+  applyLineDefaults(); preview();
+}
+function applyLineDefaults(){
+  const l = S.lines.find(l=>l.id===$("#sLine").value);
+  if (l){ $("#sRate").value = l.rate; $("#sPlanned").value = l.mins; }
+  if (!$("#sId").value) loadPendingFor($("#sLine").value);
+  preview();
+}
+$("#sLine").onchange = applyLineDefaults;
+["#sPlanned","#sTotal","#sRejects","#sRate"].forEach(s => $(s).oninput = preview);
+$("#addEv").onclick = () => { evRow(); preview(); };
+$("#sReset").onclick = resetShiftForm;
+$("#shiftForm").onsubmit = e => {
+  e.preventDefault();
+  if (!S.lines.length){ flash("Add a line in Setup first.","err"); return; }
+  const sh = formShift();
+  if (sh.rejects > sh.total){ flash("Rejects can't be more than total units.","err"); return; }
+  const usedPending = [...$("#evBody").children].map(tr=>tr.dataset.pendingId).filter(Boolean);
+  S.pending = S.pending.filter(p => !usedPending.includes(p.id));
+  const i = S.shifts.findIndex(s=>s.id===sh.id);
+  if (i>=0) S.shifts[i]=sh; else S.shifts.push(sh);
+  S.shifts.sort((a,b)=> (a.date+a.shift).localeCompare(b.date+b.shift));
+  save(); flash(`Saved. OEE ${pct(calcShift(sh).OEE)}.`,"ok"); resetShiftForm();
+};
+function editShift(id){
+  const sh = S.shifts.find(s=>s.id===id); if (!sh) return;
+  showTab("log");
+  $("#sId").value = sh.id; $("#sLine").value = sh.lineId; $("#sDate").value = sh.date; $("#sShift").value = sh.shift;
+  $("#sPlanned").value = sh.plannedMins; $("#sTotal").value = sh.total; $("#sRejects").value = sh.rejects; $("#sRate").value = sh.rate;
+  $("#evBody").innerHTML = ""; sh.events.forEach(evRow); $("#logTitle").textContent = "Edit shift"; preview();
+}
+
+/* ---------- history + CSV ---------- */
+function renderHist(){
+  const rows = [...S.shifts].reverse();
+  $("#histBody").innerHTML = rows.length ? rows.map(s => { const c = calcShift(s); const l = S.lines.find(l=>l.id===s.lineId);
+    return `<tr><td>${s.date.split("-").reverse().join("/")}</td><td>${esc(s.shift)}</td><td>${esc(l?l.name:"(deleted)")}</td><td class="num">${pct(c.A)}</td><td class="num">${pct(c.P)}</td><td class="num">${pct(c.Q)}</td><td class="num"><strong>${pct(c.OEE)}</strong></td><td class="num">${c.down}</td><td style="white-space:nowrap"><button class="btn ghost sm" data-edit="${s.id}">Edit</button> <button class="btn ghost sm" data-del="${s.id}">Delete</button></td></tr>`; }).join("")
+    : '<tr><td colspan="9" class="muted">No shifts yet.</td></tr>';
+  $$("[data-edit]").forEach(b => b.onclick = () => editShift(b.dataset.edit));
+  $$("[data-del]").forEach(b => b.onclick = () => { if (confirm("Delete this shift?")){ S.shifts = S.shifts.filter(s=>s.id!==b.dataset.del); save(); renderHist(); } });
+  $$("#csvShifts,#csvEvents").forEach(b => { b.disabled = !isPro(); b.title = isPro() ? "" : "CSV export is a Pro feature"; });
+}
+function download(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); }
+const csv = rows => rows.map(r => r.map(v => { v = String(v ?? ""); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }).join(",")).join("\r\n");
+$("#csvShifts").onclick = () => {
+  const rows = [["Date","Shift","Line","Shift mins","Planned stop mins","Unplanned stop mins","Run mins","Total units","Rejects","Ideal rate/h","Availability","Performance","Quality","OEE"]];
+  S.shifts.forEach(s => { const c = calcShift(s); rows.push([s.date,s.shift,S.lines.find(l=>l.id===s.lineId)?.name,s.plannedMins,c.planStop,c.down,c.run,s.total,s.rejects,s.rate,c.A.toFixed(4),c.P.toFixed(4),c.Q.toFixed(4),c.OEE.toFixed(4)]); });
+  download(`linelog-shifts-${todayStr()}.csv`, csv(rows), "text/csv");
+};
+$("#csvEvents").onclick = () => {
+  const rows = [["Date","Shift","Line","Reason","Category","Minutes","Note"]];
+  S.shifts.forEach(s => s.events.forEach(e => rows.push([s.date,s.shift,S.lines.find(l=>l.id===s.lineId)?.name,reasonById(e.reasonId)?.name,CATS.find(c=>c.id===catOf(e))?.name,e.mins,e.note])));
+  download(`linelog-stops-${todayStr()}.csv`, csv(rows), "text/csv");
+};
+
+/* ---------- setup ---------- */
+function renderSetup(){
+  $("#siteName").value = S.site || "";
+  $("#linesBody").innerHTML = S.lines.length ? S.lines.map(l => `<tr><td>${esc(l.name)}</td><td class="num">${l.rate}</td><td class="num">${l.mins}</td><td><button class="btn ghost sm" data-dl="${l.id}">Remove</button></td></tr>`).join("") : '<tr><td colspan="4" class="muted">No lines yet.</td></tr>';
+  $$("[data-dl]").forEach(b => b.onclick = () => { if (confirm("Remove this line? Its shift history stays but shows as (deleted).")){ S.lines = S.lines.filter(l=>l.id!==b.dataset.dl); save(); renderSetup(); } });
+  $("#rCat").innerHTML = CATS.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("");
+  $("#reasonsBody").innerHTML = S.reasons.map(r => `<tr><td>${esc(r.name)}</td><td class="small muted">${esc(CATS.find(c=>c.id===r.cat)?.name)}</td><td><button class="btn ghost sm" data-dr="${r.id}">Remove</button></td></tr>`).join("");
+  $$("[data-dr]").forEach(b => b.onclick = () => { S.reasons = S.reasons.filter(r=>r.id!==b.dataset.dr); save(); renderSetup(); });
+  const full = S.lines.length >= lineLimit();
+  $("#lineLimit").classList.toggle("hide", !full);
+  $("#lineLimit").innerHTML = isPro() ? `Your licence covers ${lineLimit()} lines. Email support for more.` : `The free plan covers ${CONFIG.freeLines} line. <a href="#acct" onclick="showTab('acct');return false">Upgrade to Pro</a> for up to 10.`;
+  $("#lineForm button").disabled = full;
+}
+$("#lineForm").onsubmit = e => { e.preventDefault(); if (S.lines.length >= lineLimit()) return;
+  S.lines.push({id:uid(), name:$("#lName").value.trim(), rate:+$("#lRate").value, mins:+$("#lMins").value}); save(); e.target.reset(); $("#lMins").value=480; renderSetup(); render(); };
+$("#reasonForm").onsubmit = e => { e.preventDefault(); S.reasons.push({id:uid(), name:$("#rName").value.trim(), cat:$("#rCat").value}); save(); $("#rName").value=""; renderSetup(); };
+$("#saveSite").onclick = () => { S.site = $("#siteName").value.trim(); save(); flash("Saved.","ok"); };
+
+/* ---------- account ---------- */
+function renderAcct(){
+  $("#buyLink").href = CONFIG.buyUrl;
+  $("#lastBackup").textContent = S.lastBackup ? new Date(S.lastBackup).toLocaleString("en-AU") : "never";
+  if (LIC){
+    $("#planInfo").innerHTML = `<div class="notice ${LIC.expired?"err":"ok"}">${LIC.expired?"Expired":"Pro active"} for <strong>${esc(LIC.o)}</strong> (${LIC.l} lines). ${LIC.expired?"Expired":"Valid to"} ${esc(LIC.x.split("-").reverse().join("/"))}.</div>`;
+  } else $("#planInfo").innerHTML = `<p>You're on the <strong>Free</strong> plan: ${CONFIG.freeLines} line, full dashboard, timer and history.</p>`;
+  $("#upgradeBox").classList.toggle("hide", isPro());
+  $("#licRemove").classList.toggle("hide", !S.licence);
+}
+$("#licForm").onsubmit = async e => { e.preventDefault();
+  const pl = await verifyLicence($("#licKey").value);
+  if (!pl){ flash("That key didn't check out. Paste the whole key, or email support.","err"); return; }
+  S.licence = $("#licKey").value.trim(); LIC = pl; save(); $("#licKey").value=""; flash(pl.expired ? "Key is valid but has expired." : "Pro activated. Thanks for subscribing.", pl.expired?"err":"ok"); render(); };
+$("#licRemove").onclick = () => { S.licence=null; LIC=null; save(); render(); };
+$("#backup").onclick = () => { S.lastBackup = Date.now(); save(); download(`linelog-backup-${todayStr()}.json`, JSON.stringify(S,null,1), "application/json"); renderAcct(); };
+$("#restore").onchange = async e => { const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); if (!d || !Array.isArray(d.shifts) || !Array.isArray(d.lines)) throw 0;
+    if (!confirm(`Replace current data with this backup (${d.shifts.length} shifts)?`)) return;
+    S = Object.assign(defaults(), d); save(); LIC = S.licence ? await verifyLicence(S.licence) : null; flash("Backup restored.","ok"); render();
+  } catch(err){ flash("That file isn't a LineLog backup.","err"); } e.target.value=""; };
+$("#wipe").onclick = () => { if (confirm("Delete every line, shift and stop on this device? Download a backup first if you want to keep it.")){ const lic = S.licence; S = defaults(); S.licence = lic; save(); render(); flash("All data deleted.","ok"); } };
+
+/* ---------- sample data ---------- */
+$("#btnSample").onclick = () => {
+  const r = n => S.reasons.find(x=>x.name===n)?.id;
+  const line = {id:uid(), name:"Line 1 filler", rate:1800, mins:480};
+  S.lines = [line, ...S.lines].slice(0, Math.max(1, lineLimit()));
+  let seed = 7; const rnd = () => (seed = (seed*16807)%2147483647)/2147483647;
+  for (let d=29; d>=0; d--){
+    const date = new Date(Date.now()-d*864e5).toISOString().slice(0,10);
+    for (const shift of ["Day","Afternoon"]){
+      const ev = [{reasonId:r("Break / meal"), mins:30, note:""}];
+      if (rnd()<.55) ev.push({reasonId:r("Mechanical breakdown"), mins:Math.round(15+rnd()*50), note:"Capper torque fault"});
+      if (rnd()<.7) ev.push({reasonId:r("Product changeover"), mins:Math.round(25+rnd()*30), note:""});
+      ev.push({reasonId:r("Jam / minor stop"), mins:Math.round(8+rnd()*20), note:"Bottle jams at infeed star"});
+      if (rnd()<.3) ev.push({reasonId:r("Waiting on materials"), mins:Math.round(10+rnd()*25), note:"Caps not staged"});
+      if (rnd()<.15) ev.push({reasonId:r("No operator"), mins:Math.round(15+rnd()*20), note:""});
+      const down = ev.slice(1).reduce((a,e)=>a+e.mins,0), run = 450-down;
+      const total = Math.round(run/60*1800*(.78+rnd()*.15));
+      S.shifts.push({id:uid(), lineId:line.id, date, shift, plannedMins:480, total, rejects:Math.round(total*(.01+rnd()*.03)), rate:1800, events:ev});
+    }
+  }
+  save(); render(); flash("Sample data loaded. Delete it from Account when you're ready to go live.","ok");
+};
+
+/* ---------- boot ---------- */
+$("#fLine").onchange = $("#fRange").onchange = renderDash;
+(async () => {
+  if (S.licence) LIC = await verifyLicence(S.licence);
+  const h = location.hash.slice(1);
+  showTab(["dash","timer","log","hist","setup","acct"].includes(h) ? h : (S.lines.length ? "dash" : "setup"));
+})();
+</script>
+</body>
+</html>

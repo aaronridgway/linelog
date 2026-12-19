@@ -1,0 +1,63 @@
+:root{
+  --bg:#f5f6f4; --panel:#ffffff; --ink:#1d2421; --muted:#5d6762; --line:#dde1dd;
+  --brand:#1f4d3f; --brand-2:#2f6f5b; --accent:#e0a526; --bad:#b5432f; --good:#2f7d4f;
+  --a:#2f6f5b; --p:#c9871a; --q:#4a6fa5;
+  --radius:10px; --shadow:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.04);
+  font-family: system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5}
+a{color:var(--brand-2)}
+h1,h2,h3{line-height:1.2;margin:0 0 .5em}
+h1{font-size:2.2rem;letter-spacing:-.02em}
+h2{font-size:1.5rem;letter-spacing:-.01em}
+h3{font-size:1.1rem}
+p{margin:0 0 1em}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header.top{background:var(--brand);color:#fff}
+header.top .wrap{display:flex;align-items:center;gap:16px;height:60px}
+.logo{font-weight:800;font-size:1.25rem;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo .mark{width:26px;height:26px;border-radius:6px;background:var(--accent);display:inline-grid;place-items:center;color:var(--brand);font-weight:900;font-size:.9rem}
+header.top nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+header.top nav a,header.top nav button{color:#dfe9e4;text-decoration:none;padding:8px 12px;border-radius:8px;background:none;border:0;font:inherit;cursor:pointer}
+header.top nav a:hover,header.top nav button:hover,header.top nav .on{background:rgba(255,255,255,.12);color:#fff}
+.btn{display:inline-block;background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--brand-2)}
+.btn.accent{background:var(--accent);color:#1d2421}
+.btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--line)}
+.btn.bad{background:var(--bad)}
+.btn.sm{padding:6px 10px;font-size:.9rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr}h1{font-size:1.7rem}}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+label{display:block;font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.row>*{flex:1;min-width:130px}
+.row>.shrink{flex:0 0 auto;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.78rem;font-weight:600;background:#eef1ee;color:var(--muted)}
+.tag.pro{background:var(--accent);color:#1d2421}
+.kpi{font-size:2.2rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.kpi-label{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:#e9ece9;overflow:hidden;margin-top:8px}
+.bar>span{display:block;height:100%}
+.notice{padding:12px 14px;border-radius:8px;background:#fff8e6;border:1px solid #f1dca4;font-size:.92rem}
+.notice.ok{background:#eaf5ee;border-color:#b9dcc6}
+.notice.err{background:#fbeceb;border-color:#efc1ba}
+footer.foot{padding:40px 0;color:var(--muted);font-size:.875rem}
+footer.foot a{color:var(--muted)}
+.hide{display:none!important}
+.legal{max-width:780px}
+.legal h2{margin-top:1.6em;font-size:1.25rem}
+.legal li{margin-bottom:.4em}
