@@ -554,6 +554,7 @@ $("#fLine").onchange = $("#fRange").onchange = renderDash;
 (async () => {
   if (S.licence) LIC = await verifyLicence(S.licence);
   const h = location.hash.slice(1);
+  if (new URLSearchParams(location.search).has("demo") && !S.shifts.length){ showTab("dash"); $("#btnSample").click(); history.replaceState(null,"",location.pathname+"#dash"); return; }
   showTab(["dash","timer","log","hist","setup","acct"].includes(h) ? h : (S.lines.length ? "dash" : "setup"));
 })();
 </script>

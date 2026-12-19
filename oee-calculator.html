@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free OEE calculator (availability, performance, quality) | LineLog</title>
+<meta name="description" content="Free online OEE calculator. Enter shift length, stops, ideal rate and counts to get availability, performance, quality and OEE instantly.">
+<link rel="canonical" href="https://linelog.ridgwayresilience.com/oee-calculator.html">
+<meta property="og:title" content="Free OEE calculator (availability, performance, quality) | LineLog">
+<meta property="og:description" content="Free online OEE calculator. Enter shift length, stops, ideal rate and counts to get availability, performance, quality and OEE instantly.">
+<meta property="og:type" content="article">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e0a526'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='900' font-size='16' text-anchor='middle' fill='%231f4d3f'%3ELL%3C/text%3E%3C/svg%3E">
+<style>.article{max-width:780px;padding:32px 20px 40px}.article h2{margin-top:1.6em}.cta-box{margin:28px 0}.formula{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 16px;font-family:ui-monospace,Consolas,monospace;font-size:.95rem;overflow-x:auto}</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="logo" href="index.html"><span class="mark">LL</span>LineLog</a>
+<nav><a href="oee-calculator.html">OEE calculator</a><a href="guides/index.html">Guides</a><a href="index.html#pricing">Pricing</a><a href="app.html">Open the app</a></nav></div></header>
+<main class="wrap article">
+
+<h1>Free OEE calculator</h1>
+<p class="muted">Enter one shift's numbers. Everything is calculated in your browser.</p>
+<div class="panel">
+<div class="row"><div><label for="c1">Shift length (min)</label><input id="c1" type="number" value="480"></div><div><label for="c2">Planned stops (min)</label><input id="c2" type="number" value="30"></div><div><label for="c3">Unplanned stops (min)</label><input id="c3" type="number" value="72"></div></div>
+<div class="row" style="margin-top:12px"><div><label for="c4">Ideal rate (units/hour)</label><input id="c4" type="number" value="1800"></div><div><label for="c5">Total units</label><input id="c5" type="number" value="9600"></div><div><label for="c6">Rejects</label><input id="c6" type="number" value="240"></div></div>
+<div class="grid g4" style="margin-top:20px" id="out"></div>
+<p class="small muted" id="note" style="margin-top:12px"></p>
+</div>
+<h2>How it works</h2>
+<p>Availability is run time over planned production time. Performance is ideal output over actual run time. Quality is good units over total units. See the <a href="guides/how-to-calculate-oee.html">full worked example</a>.</p>
+<script>
+const g=id=>+document.getElementById(id).value||0, p=v=>isFinite(v)?(v*100).toFixed(1)+"%":"–";
+function calc(){const ppt=g("c1")-g("c2"),run=ppt-g("c3"),t=g("c5"),A=run/ppt,P=(t/(g("c4")/60))/run,Q=(t-g("c6"))/t,O=A*P*Q;
+document.getElementById("out").innerHTML=[["OEE",O],["Availability",A],["Performance",P],["Quality",Q]].map(([n,v])=>`<div class="panel"><div class="kpi-label">${n}</div><div class="kpi">${p(v)}</div></div>`).join("");
+const lost=ppt*(1-O);document.getElementById("note").textContent=isFinite(lost)?`That's about ${(lost/60).toFixed(1)} hours of the ${(ppt/60).toFixed(1)} planned hours lost this shift.`+(P>1.02?" Performance is over 100%, so the ideal rate is probably set too low.":""):"";}
+document.querySelectorAll("input").forEach(i=>i.oninput=calc);calc();
+</script>
+
+<div class="panel cta-box"><h3>Stop guessing where the shift went</h3><p>LineLog logs every stop with one tap and gives you OEE by shift and a downtime Pareto. Free for one line, no sign-up.</p><a class="btn accent" href="app.html?demo=1">Try the demo</a> <a class="btn ghost" href="app.html">Start free</a></div>
+</main>
+<footer class="foot wrap">LineLog by <a href="https://www.ridgwayresilience.com">Ridgway Resilience</a> · <a href="guides/index.html">Guides</a> · <a href="terms.html">Terms</a> · <a href="privacy.html">Privacy</a></footer>
+</body></html>
